@@ -72,3 +72,21 @@ npm start         # just the servers, on ports 4000 / 4100 / 4200
 - The MCP server is hand-rolled to keep the auth surface visible. Swap in an SDK once SDKs ship 2026-07-28.
 - Revocation is only as fast as the AS access token lifetime. Real deployments want short tokens or
   introspection.
+
+## Org ontology study
+
+`npm run study` (about 10 s) models a 216-person company as an ontology (`src/ontology/`): org tree,
+job functions, data domains with stewards and classifications, MCP servers, and IT-approved clients.
+The IdP derives every ID-JAG from it with six rules and logs why. The study then:
+
+1. Pushes every person through the real IdP, AS and 8 MCP servers (read and write tool each) and
+   checks live enforcement against the ontology: 3,456 of 3,456 decisions matched.
+2. Compiles department group rules from the same org on day one (union per department, so nobody is
+   blocked) and replays a quarter of org changes against both.
+
+Results land in `results/ontology-study.json`; `node docs/build-study-page.mjs` builds
+`docs/ontology-study.html` from them. Headline: department rules start with 77 over-grants
+(mostly contractors inheriting write) and end the quarter at 119 over and 48 under. The drift comes
+from a new team with no rule and one data reclassification; transfers and leavers do not cause drift
+because HR sync moves group membership. The ontology also surfaced conflicts worth a human decision,
+such as support agents whose job needs CRM but whose clearance is below its classification.

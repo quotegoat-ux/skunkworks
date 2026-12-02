@@ -8,40 +8,11 @@
 
 import type { ServerResponse } from "node:http";
 import { createRemoteJWKSet, jwtVerify } from "jose";
-import {
-  EXT_ENTERPRISE_MANAGED_AUTH,
-  JWT_TYP_ACCESS_TOKEN,
-  PROTOCOL_VERSION,
-  SCOPE_READ,
-  SCOPE_WRITE,
-  portOf,
-  type StackUrls,
-} from "./constants.ts";
+import { quotesResource, type Caller, type ResourceDef } from "./catalog.ts";
+import { EXT_ENTERPRISE_MANAGED_AUTH, JWT_TYP_ACCESS_TOKEN, PROTOCOL_VERSION, portOf, type StackUrls } from "./constants.ts";
 import { json, listen, readBody, scopeSet, type Running } from "./http.ts";
 
-const SERVER_INFO = { name: "quotegoat-quotes", version: "0.0.1" };
-
-interface Tool {
-  name: string;
-  description: string;
-  requiredScopes: string[];
-  inputSchema: Record<string, unknown>;
-  run(args: Record<string, unknown>, caller: Caller): unknown;
-}
-
-interface Caller {
-  account: string;
-  email: string;
-  clientId: string;
-  scopes: Set<string>;
-}
-
-interface Quote {
-  id: string;
-  customer: string;
-  amount: number;
-  createdBy: string;
-}
+const SERVER_INFO = { name: "quotegoat-mcp", version: "0.0.1" };
 
 interface JsonRpcRequest {
   jsonrpc: "2.0";
@@ -50,43 +21,14 @@ interface JsonRpcRequest {
   params?: { name?: string; arguments?: Record<string, unknown>; _meta?: Record<string, unknown> };
 }
 
-export async function startMcpServer(urls: StackUrls): Promise<Running> {
-  const resource = urls.mcpResource;
-  const prmUrl = `${urls.mcpOrigin}/.well-known/oauth-protected-resource/mcp`; // RFC 9728 path insertion
+const PRM_PREFIX = "/.well-known/oauth-protected-resource"; // RFC 9728 path insertion
+
+export async function startMcpServer(urls: StackUrls, resources: ResourceDef[] = [quotesResource()]): Promise<Running> {
   const asJwks = createRemoteJWKSet(new URL(`${urls.asIssuer}/jwks`));
+  const byPath = new Map(resources.map((r) => [r.path, r]));
 
-  const quotes: Quote[] = [
-    { id: "q_1001", customer: "Initech", amount: 12500, createdBy: "seed" },
-    { id: "q_1002", customer: "Globex", amount: 48000, createdBy: "seed" },
-  ];
-
-  const tools: Tool[] = [
-    {
-      name: "list_quotes",
-      description: "List open sales quotes.",
-      requiredScopes: [SCOPE_READ],
-      inputSchema: { type: "object", properties: {} },
-      run: () => ({ quotes }),
-    },
-    {
-      name: "create_quote",
-      description: "Create a sales quote for a customer.",
-      requiredScopes: [SCOPE_WRITE],
-      inputSchema: {
-        type: "object",
-        properties: { customer: { type: "string" }, amount: { type: "number" } },
-        required: ["customer", "amount"],
-      },
-      run: (args, caller) => {
-        const q: Quote = { id: `q_${1000 + quotes.length + 1}`, customer: String(args.customer), amount: Number(args.amount), createdBy: caller.email };
-        quotes.push(q);
-        return { quote: q };
-      },
-    },
-  ];
-
-  const challenge = (res: ServerResponse, status: 401 | 403, params: Record<string, string>) => {
-    const header = Object.entries({ ...params, resource_metadata: prmUrl })
+  const challenge = (res: ServerResponse, def: ResourceDef, status: 401 | 403, params: Record<string, string>) => {
+    const header = Object.entries({ ...params, resource_metadata: `${urls.mcpOrigin}${PRM_PREFIX}${def.path}` })
       .map(([k, v]) => `${k}="${v}"`)
       .join(", ");
     json(res, status, { error: params.error ?? "unauthorized" }, { "www-authenticate": `Bearer ${header}` });
@@ -103,17 +45,22 @@ export async function startMcpServer(urls: StackUrls): Promise<Running> {
     });
 
   return listen(portOf(urls.mcpOrigin), async (req, res, url) => {
-    if (req.method === "GET" && (url.pathname === "/.well-known/oauth-protected-resource/mcp" || url.pathname === "/.well-known/oauth-protected-resource")) {
+    if (req.method === "GET" && url.pathname.startsWith(PRM_PREFIX)) {
+      const prmFor = byPath.get(url.pathname.slice(PRM_PREFIX.length) || "/mcp");
+      if (!prmFor) return json(res, 404, { error: "not_found" });
       return json(res, 200, {
-        resource,
+        resource: urls.mcpOrigin + prmFor.path,
         authorization_servers: [urls.asIssuer],
-        scopes_supported: [SCOPE_READ],
+        scopes_supported: prmFor.baseScopes,
         bearer_methods_supported: ["header"],
-        resource_name: "QuoteGoat Quotes (sketch)",
+        resource_name: prmFor.name,
       });
     }
 
-    if (url.pathname !== "/mcp") return json(res, 404, { error: "not_found" });
+    const def = byPath.get(url.pathname);
+    if (!def) return json(res, 404, { error: "not_found" });
+    const resource = urls.mcpOrigin + def.path;
+    const tools = def.tools;
     if (req.method !== "POST") return json(res, 405, { error: "method_not_allowed" }, { allow: "POST" });
 
     const msg = JSON.parse(await readBody(req)) as JsonRpcRequest;
@@ -141,7 +88,7 @@ export async function startMcpServer(urls: StackUrls): Promise<Running> {
       return result(res, msg.id, {
         supportedVersions: [PROTOCOL_VERSION],
         capabilities: { tools: {}, extensions: { [EXT_ENTERPRISE_MANAGED_AUTH]: {} } },
-        instructions: "Sales quotes. Access is managed by your organization's identity provider.",
+        instructions: `${def.name}. Access is managed by your organization's identity provider.`,
         ttlMs: 3_600_000,
         cacheScope: "public",
       });
@@ -149,13 +96,13 @@ export async function startMcpServer(urls: StackUrls): Promise<Running> {
 
     // --- authorization (MCP 2026-07-28 basic/authorization) ---
     const auth = req.headers.authorization;
-    if (!auth?.startsWith("Bearer ")) return challenge(res, 401, { scope: SCOPE_READ });
+    if (!auth?.startsWith("Bearer ")) return challenge(res, def, 401, { scope: def.baseScopes.join(" ") });
     let caller: Caller;
     try {
       const { payload } = await jwtVerify(auth.slice(7), asJwks, { issuer: urls.asIssuer, audience: resource, typ: JWT_TYP_ACCESS_TOKEN });
       caller = { account: payload.sub!, email: String(payload.email), clientId: String(payload.client_id), scopes: scopeSet(String(payload.scope ?? "")) };
     } catch (e) {
-      return challenge(res, 401, { error: "invalid_token", error_description: (e as Error).message, scope: SCOPE_READ });
+      return challenge(res, def, 401, { error: "invalid_token", error_description: (e as Error).message, scope: def.baseScopes.join(" ") });
     }
 
     switch (msg.method) {
@@ -172,7 +119,7 @@ export async function startMcpServer(urls: StackUrls): Promise<Running> {
         const missing = tool.requiredScopes.filter((s) => !caller.scopes.has(s));
         if (missing.length) {
           // Step-up signal: every scope this call needs, in one challenge. The client unions it with what it has.
-          return challenge(res, 403, { error: "insufficient_scope", scope: tool.requiredScopes.join(" ") });
+          return challenge(res, def, 403, { error: "insufficient_scope", scope: tool.requiredScopes.join(" ") });
         }
         const out = tool.run(msg.params?.arguments ?? {}, caller);
         return result(res, msg.id, {

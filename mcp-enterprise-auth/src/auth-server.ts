@@ -45,7 +45,10 @@ export interface AuthServer extends Running {
   accounts: Map<string, Account>;
 }
 
-export async function startAuthServer(urls: StackUrls): Promise<AuthServer> {
+export async function startAuthServer(
+  urls: StackUrls,
+  resources = new Map([[urls.mcpResource, new Set([SCOPE_READ, SCOPE_WRITE])]]),
+): Promise<AuthServer> {
   const issuer = urls.asIssuer;
   const { privateKey, publicKey } = await generateKeyPair("ES256");
   const kid = `as-${randomUUID().slice(0, 8)}`;
@@ -53,8 +56,7 @@ export async function startAuthServer(urls: StackUrls): Promise<AuthServer> {
 
   // Per-tenant trust: which enterprise IdPs this AS accepts ID-JAGs from.
   const trustedIssuers = new Map([[urls.idpIssuer, createRemoteJWKSet(new URL(`${urls.idpIssuer}/jwks`))]]);
-  const resources = new Map([[urls.mcpResource, new Set([SCOPE_READ, SCOPE_WRITE])]]);
-  const defaultResource = urls.mcpResource;
+  const defaultResource = [...resources.keys()][0]!;
 
   // Alice had an account before the org turned on enterprise-managed auth.
   const accounts = new Map<string, Account>([["acct_legacy_7f3", { id: "acct_legacy_7f3", email: "alice@acme.example", links: [] }]]);
@@ -87,7 +89,7 @@ export async function startAuthServer(urls: StackUrls): Promise<AuthServer> {
         // How a client learns this AS speaks the enterprise-managed profile (extension §6).
         authorization_grant_profiles_supported: [GRANT_PROFILE_ID_JAG],
         token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post"],
-        scopes_supported: [SCOPE_READ, SCOPE_WRITE],
+        scopes_supported: [...new Set([...resources.values()].flatMap((s) => [...s]))].sort(),
       });
     }
 

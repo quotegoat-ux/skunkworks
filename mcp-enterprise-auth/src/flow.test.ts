@@ -14,7 +14,7 @@ import {
   TOKEN_TYPE_ID_JAG,
   TOKEN_TYPE_ID_TOKEN,
 } from "./constants.ts";
-import { CLIENT_REDIRECT_URI, IDP_CLIENT_ID, IDP_CLIENT_SECRET, evaluatePolicy, seedDirectory } from "./idp.ts";
+import { CLIENT_REDIRECT_URI, IDP_CLIENT_ID, IDP_CLIENT_SECRET, seedDirectory } from "./idp.ts";
 import { startStack } from "./stack.ts";
 
 let stack: Awaited<ReturnType<typeof startStack>>;
@@ -70,17 +70,17 @@ describe("IdP policy", () => {
   const base = { clientId: IDP_CLIENT_ID, audience: "as", resource: "r" };
 
   test("down-scopes to what the user's groups allow", () => {
-    const d = evaluatePolicy(dir, { ...base, user: dir.users.get("00u_bob")!, requested: new Set([SCOPE_READ, SCOPE_WRITE]) });
+    const d = dir.policy({ ...base, user: dir.users.get("00u_bob")!, requested: new Set([SCOPE_READ, SCOPE_WRITE]) });
     assert.deepEqual(d.allowed && [...d.scopes], [SCOPE_READ]);
   });
 
   test("denies a user with no matching rule", () => {
-    const d = evaluatePolicy(dir, { ...base, user: dir.users.get("00u_carol")!, requested: null });
+    const d = dir.policy({ ...base, user: dir.users.get("00u_carol")!, requested: null });
     assert.equal(d.allowed, false);
   });
 
   test("denies a different MCP server even for an allowed group", () => {
-    const d = evaluatePolicy(dir, { ...base, resource: "elsewhere", user: dir.users.get("00u_alice")!, requested: null });
+    const d = dir.policy({ ...base, resource: "elsewhere", user: dir.users.get("00u_alice")!, requested: null });
     assert.equal(d.allowed, false);
   });
 });

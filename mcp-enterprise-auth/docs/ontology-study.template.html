@@ -1,0 +1,218 @@
+<title>Org Ontology Access Study</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an empirical write-up for colleagues, same visual language as the architecture page
+   IDEA an architect's survey report: measured drawings of the org, the drift plotted like settlement over time
+   PICTURE drift chart: wrong grants under department rules across a quarter of org events, ontology flat at zero
+   COLOUR white, black ink, concrete planes, red for over-grants, ink for under-grants, safety yellow for the ontology line
+   TYPE Hanken Grotesk 500 + Hanken Grotesk, JetBrains Mono for scopes
+   LAYOUT laptop: finding title + 4 figures across, chart full width; then two-column sections. phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111110,#ecece8);--mute:light-dark(#5e5e5a,#a3a39d);--line:light-dark(#c9c9c4,#3b3b38);--z1:light-dark(#e2e2de,#2a2a28);--z2:light-dark(#f1f1ee,#222220);--yel:#ffe600;--red:light-dark(#c8301c,#ff6a52);--code:light-dark(#f4f4f1,#232322)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:500;font-size:clamp(30px,4vw,46px);line-height:1.06;letter-spacing:-.02em;margin:0 0 12px;max-width:24ch}
+h2{font-weight:500;font-size:26px;line-height:1.15;letter-spacing:-.01em;margin:0 0 10px}
+p{margin:0 0 12px;max-width:66ch}
+.lede{font-size:17px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:16px 28px;margin:22px 0 0;border-top:1px solid var(--ink);padding-top:14px}
+.figs b{display:block;font-size:clamp(26px,3vw,34px);font-weight:500;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
+.figs span{font-size:14px;color:var(--mute);display:block;max-width:28ch}
+.chart{border:1px solid var(--ink);margin-top:26px;padding:16px 14px 8px}
+.chart h3{margin:0 0 2px;font-size:18px;font-weight:700}
+.chart .sub{font-size:14px;color:var(--mute);margin:0}
+.fig{position:relative;height:clamp(300px,34vw,400px)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:"Hanken Grotesk",system-ui,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.cols{display:grid;gap:36px 56px}
+@media(min-width:900px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+section{border-top:1px solid var(--ink);padding-top:16px}
+.scroll{overflow-x:auto}
+.heat{display:grid;gap:3px;font-size:13px;min-width:560px}
+.heat .h{color:var(--mute);text-align:center;align-self:end;padding-bottom:4px}
+.heat .r{white-space:nowrap;padding-right:8px;align-self:center}
+.cell{height:30px;display:grid;place-items:center;font-weight:700;font-size:13px}
+.c0{background:var(--z2);color:var(--mute)}.c1{background:var(--z1)}.c2{background:var(--ink);color:var(--bg)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin-top:10px}
+.key i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px;border:1px solid var(--line)}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;gap:4px 10px;align-items:center}
+.row .lab{grid-column:1/-1;font-size:15px}
+.row .track{height:14px;background:var(--z2)}
+.row .fill{height:100%}
+.row .val{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:14px;border-bottom:1px solid var(--ink);padding:8px 10px 8px 0}
+td{border-bottom:1px solid var(--line);padding:9px 10px 9px 0;vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.86em;overflow-wrap:anywhere}
+.ex{display:grid;gap:10px}
+.ex div{border-left:3px solid var(--line);padding:2px 0 2px 12px}
+.ex div.ok{border-color:var(--ink)}.ex div.no{border-color:var(--red)}
+.ex small{display:block;color:var(--mute);font-size:14px}
+ol.rules{margin:0;padding-left:20px}ol.rules li{margin-bottom:6px}
+.ont{position:relative;height:330px;margin:8px 0 14px}
+.ont>svg{position:absolute;inset:0;width:100%;height:100%}
+footer{font-size:14px;color:var(--mute)}
+a{color:inherit;text-underline-offset:3px}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 6px 6px 0}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:1px 0;text-align:left}.stack td::before{content:attr(data-l);display:block;font-size:13px;color:var(--mute)}}
+</style>
+
+<div class="band"><div class="wrap">
+  <h1>Access derived from the org ontology stayed exact for a quarter; department rules drifted to <span id="wrongEnd">167</span> wrong grants</h1>
+  <p class="lede">We modeled a <span id="ppl">216</span>-person company as an ontology, made the enterprise IdP derive every ID-JAG from it, and pushed every employee through the real IdP, authorization server and 8 MCP servers. Then we replayed a quarter of ordinary org changes against both the ontology and the department group rules an admin would have written on day one.</p>
+  <div class="figs" id="figs"></div>
+
+  <div class="chart">
+    <h3>Wrong grants after each org event</h3>
+    <p class="sub">Department rules compiled on day one, with group membership kept current by HR sync. The ontology is re-read at every token exchange.</p>
+    <div class="fig" id="drift"><svg id="driftSvg" role="img" aria-label="Over- and under-grants of department rules across org events; ontology stays at zero"></svg></div>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap cols">
+  <section>
+    <h2>The ontology the IdP reasons over</h2>
+    <p>Facts most IdPs already hold or could sync: the org tree, job functions, who stewards which data, how it is classified, and which clients IT approved. <span id="factsLine"></span></p>
+    <div class="ont" id="ont"><svg id="ontSvg" role="img" aria-label="Ontology classes and relations"></svg></div>
+    <ol class="rules">
+      <li>The person must be active.</li>
+      <li>IT must have approved the MCP client for the data domain.</li>
+      <li>Clearance from the job function must reach the domain's classification. Contractors cap at internal.</li>
+      <li>Read if your unit, or any unit above it, stewards the domain, or your job consumes it.</li>
+      <li>Write only as an employee whose job produces the domain, inside the stewarding unit.</li>
+      <li>Grant the requested scopes that pass; explain every one that does not.</li>
+    </ol>
+  </section>
+  <section>
+    <h2>Who can reach what</h2>
+    <p>Live results at the start of the quarter. Every cell is a real tool call through token exchange, the JWT bearer grant and the MCP server. Partial cells are departments that mix employees and contractors.</p>
+    <div class="scroll"><div class="heat" id="heat"></div></div>
+    <div class="key"><span><i class="c2"></i>read + write</span><span><i class="c1"></i>read only</span><span><i class="c0"></i>no access</span><span>% = share of the role with that access</span></div>
+  </section>
+  <section>
+    <h2>Why department rules go wrong</h2>
+    <p>On day one, rules wide enough that nobody is blocked hand every member the union of the department's needs. After the quarter, two kinds of change left the rules behind: a new team with no rule, and a reclassified domain that nobody re-checked. Transfers, promotions and leavers caused no drift, because HR sync moves people between groups.</p>
+    <h3 style="font-size:16px;margin:16px 0 8px">Over-grants by cause</h3>
+    <div class="rows" id="overRows"></div>
+  </section>
+  <section>
+    <h2>Conflicts the ontology surfaced</h2>
+    <p>Places where a job definition says an employee needs data and another fact says no. Department rules would hide these inside a union; the ontology reports them as decisions to make.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Role needs</th><th>Blocked by</th><th class="n">People</th></tr></thead><tbody id="tension"></tbody></table></div>
+  </section>
+  <section>
+    <h2>Every decision explains itself</h2>
+    <p>The IdP writes the reasoning to its audit log next to each token exchange.</p>
+    <div class="ex" id="ex"></div>
+  </section>
+  <section>
+    <h2>What it costs and how it was measured</h2>
+    <div class="scroll"><table class="stack"><tbody id="cost"></tbody></table></div>
+    <p style="margin-top:14px;font-size:15px;color:var(--mute)">The company, people and events are synthetic and generated deterministically, so the counts reproduce exactly with <code>npm run study</code>. Latency is from a single laptop-class container on localhost, so read it as relative: the first call to a server costs the extra round trips, later calls do not.</p>
+  </section>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <footer>Code: <a href="https://github.com/quotegoat-ux/skunkworks/tree/claude/project-thread-rkmk89/mcp-enterprise-auth/src/ontology">mcp-enterprise-auth/src/ontology</a> · raw results in <code>results/ontology-study.json</code> · architecture: <a href="https://claude.ai/artifact/N9AiHT4uK6XcMCoVkPZVcv">Enterprise MCP Auth</a>. The company and its people are sample data.</footer>
+</div></div>
+
+<script>
+{
+const R=__DATA__;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const T=R.timeline,last=T[T.length-1],lr=R.liveRuns;
+$("wrongEnd").textContent=last.over+last.under;
+$("ppl").textContent=R.org.people;
+$("factsLine").textContent=`${R.policySize.ontologyRules} rules over ${R.policySize.ontologyFacts} facts replace ${R.policySize.groupRuleRows} department rule rows.`;
+const figs=[
+  [`${(lr.t0Ontology.decisionsChecked-lr.t0Ontology.mismatches).toLocaleString()} / ${lr.t0Ontology.decisionsChecked.toLocaleString()}`,"live decisions matched the ontology, at day one and again after the quarter"],
+  [`${T[0].over} → ${last.over}`,"over-grants under department rules, day one to quarter end"],
+  [`0 → ${last.under}`,"under-grants under department rules: a new team locked out"],
+  [`${Math.round(R.latencyMs.firstAccessP50)} / ${Math.round(R.latencyMs.warmP50)} ms`,"median first call vs. later calls to a server (localhost)"]
+];
+$("figs").innerHTML=figs.map(([b,s])=>`<div><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+
+const short={"t0":"Day one","transfer-support-eng":"Transfers","transfer-ae-ops":"Moves","promote":"Promotions","convert":"Conversions","offboard":"Leavers","new-team":"New team","reclassify":"Reclassify"};
+const dfig=$("drift"),dsvg=$("driftSvg");
+function drawDrift(){
+  const W=dfig.clientWidth,H=dfig.clientHeight,narrow=W<560,m={l:40,r:narrow?70:130,t:18,b:narrow?52:40};
+  const max=Math.ceil(Math.max(...T.map(e=>Math.max(e.over,e.under)))/25)*25||25;
+  const x=i=>m.l+i*(W-m.l-m.r)/(T.length-1),y=v=>m.t+(H-m.t-m.b)*(1-v/max);
+  let o="";
+  for(let v=0;v<=max;v+=25)o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="${v?1:1.5}"/><text x="${m.l-8}" y="${y(v)+4}" text-anchor="end" font-size="13" fill="var(--mute)">${v}</text>`;
+  T.forEach((e,i)=>{if(narrow&&i%2&&i!==T.length-1)return;o+=narrow?`<text transform="translate(${x(i)},${H-m.b+14}) rotate(30)" font-size="13" fill="var(--mute)">${short[e.event]}</text>`:`<text x="${x(i)}" y="${H-m.b+22}" text-anchor="middle" font-size="13" fill="var(--mute)">${short[e.event]}</text>`});
+  const step=(k)=>T.map((e,i)=>`${i?"H"+x(i)+"V":"M"+x(0)+","}${y(e[k])}`).join("");
+  o+=`<path d="${step("under")}" fill="none" stroke="var(--ink)" stroke-width="3"/>`;
+  o+=`<path d="${step("over")}" fill="none" stroke="var(--red)" stroke-width="3"/>`;
+  o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--yel)" stroke-width="5"/><line x1="${m.l}" x2="${W-m.r}" y1="${y(0)}" y2="${y(0)}" stroke="#111" stroke-width="1" stroke-dasharray="2 4"/>`;
+  const ex=W-m.r+8;
+  o+=`<text x="${ex}" y="${y(last.over)+4}" font-size="14" font-weight="700" fill="var(--red)">${last.over} over</text>`;
+  o+=`<text x="${ex}" y="${y(last.under)+4}" font-size="14" font-weight="700" fill="var(--ink)">${last.under} under</text>`;
+  o+=`<text x="${ex}" y="${y(0)+4}" font-size="14" font-weight="700" fill="var(--ink)">${narrow?"ontology 0":"ontology: 0"}</text>`;
+  const ri=T.findIndex(e=>e.event==="reclassify");
+  if(!narrow)o+=`<text x="${x(ri)-10}" y="${y(last.over)-10}" text-anchor="end" font-size="13" fill="var(--mute)">one classification edit, 4 rule rows stale</text>`;
+  dsvg.innerHTML=o;
+}
+const roD=new ResizeObserver(drawDrift);roD.observe(dfig);
+
+const N={person:"Person",unit:"OrgUnit",fn:"JobFunction",domain:"DataDomain",cls:"Classification",server:"MCP server",app:"MCP client app"};
+const ofig=$("ont"),osvg=$("ontSvg");
+function drawOnt(){
+  const W=ofig.clientWidth,H=ofig.clientHeight,c=W<480;
+  const P={person:[.2,.12],unit:[.2,.5],fn:[.78,.12],domain:[.78,.5],cls:[.78,.88],server:[.2,.88],app:[.47,.3]};
+  const E=[["person","unit","memberOf"],["unit","unit","partOf"],["person","fn","performs"],["fn","domain","consumes / produces"],["unit","domain","stewards"],["domain","cls","classifiedAs"],["server","domain","exposes"],["app","domain","approvedFor"]];
+  const p=k=>({x:P[k][0]*W,y:P[k][1]*H}),bw=Math.min(150,W*.36),bh=36;
+  let o=`<defs><marker id="oa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--mute)"/></marker></defs>`;
+  for(const [a,b,l] of E){
+    const A=p(a),B=p(b);
+    if(a===b){o+=`<path d="M${A.x-bw/2},${A.y+6} c-26,0 -26,-30 0,-14" fill="none" stroke="var(--mute)" marker-end="url(#oa)"/><text x="${A.x-bw/2}" y="${A.y+bh/2+16}" font-size="13" fill="var(--mute)">${l}</text>`;continue}
+    let dx=B.x-A.x,dy=B.y-A.y;const L=Math.hypot(dx,dy);dx/=L;dy/=L;
+    const t=d=>Math.min(bw/2/Math.abs(dx||1e-9),bh/2/Math.abs(dy||1e-9))+d;
+    const x1=A.x+dx*t(2),y1=A.y+dy*t(2),x2=B.x-dx*t(5),y2=B.y-dy*t(5);
+    o+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--mute)" stroke-width="1.3" marker-end="url(#oa)"/>`;
+    if(!(c&&l.length>12))o+=`<text x="${(x1+x2)/2}" y="${(y1+y2)/2-6}" text-anchor="middle" font-size="13" fill="var(--mute)">${l}</text>`;
+  }
+  for(const k in P){const q=p(k);o+=`<rect x="${q.x-bw/2}" y="${q.y-bh/2}" width="${bw}" height="${bh}" fill="${k==="domain"?"var(--yel)":"var(--z1)"}" stroke="${k==="domain"?"#111":"var(--ink)"}"/><text x="${q.x}" y="${q.y+5}" text-anchor="middle" font-size="14" font-weight="700" fill="${k==="domain"?"#111":"var(--ink)"}" style="stroke:none">${N[k]}</text>`}
+  osvg.innerHTML=o;
+}
+const roO=new ResizeObserver(drawOnt);roO.observe(ofig);
+
+const names={quotes:"Quotes",crm:"CRM",pricing:"Pricing",billing:"Billing",code:"Code",tickets:"Tickets",hr:"HR",wiki:"Wiki"};
+const heat=$("heat");
+heat.style.gridTemplateColumns=`max-content repeat(${R.servers.length},minmax(44px,1fr))`;
+heat.innerHTML=`<div></div>`+R.servers.map(s=>`<div class="h">${names[s]||esc(s)}</div>`).join("")+R.matrix.map(m=>`<div class="r">${esc(m.fn)} <span style="color:var(--mute)">${m.people}</span></div>`+m.cells.map(c=>{
+  const cls=c.write>0?"c2":c.read>0?"c1":"c0";const share=c.write>0?c.write:c.read;
+  const t=cls==="c0"?"–":share<1?Math.round(share*100)+"%":(cls==="c2"?"RW":"R");
+  return `<div class="cell ${cls}" title="${esc(m.fn)} · ${c.server}: read ${Math.round(c.read*100)}%, write ${Math.round(c.write*100)}%">${t}</div>`}).join("")).join("");
+
+const day1=R.t0.groupOverGrantReasons,end=R.afterQuarter.overGrantReasons;
+const keys=[...new Set([...Object.keys(day1),...Object.keys(end)])];
+const mx=Math.max(...keys.flatMap(k=>[day1[k]||0,end[k]||0]),last.under);
+const bar=(lab,v,col)=>`<div class="row"><div class="lab">${esc(lab)}</div><div class="track"><div class="fill" style="width:${v/mx*100}%;background:${col}"></div></div><div class="val">${v}</div></div>`;
+$("overRows").innerHTML=keys.map(k=>bar(`${k}: day one`,day1[k]||0,"var(--line)")+bar(`${k}: quarter end`,end[k]||0,"var(--red)")).join("")+
+  `<h3 style="font-size:16px;margin:10px 0 0">Under-grants</h3>`+R.afterQuarter.underGrantUnits.map(([u,v])=>bar(`${u} has no rule`,v,"var(--ink)")).join("");
+
+$("tension").innerHTML=R.tensions.map(([k,v])=>{const [need,by]=k.split(" · ");return `<tr><td data-l="Role needs">${esc(need.split(" → ")[0])} → <code>${esc(need.split(" → ")[1])}</code></td><td data-l="Blocked by">${esc(by)}</td><td class="n" data-l="People">${v}</td></tr>`}).join("");
+
+$("ex").innerHTML=R.examples.map(e=>`<div class="${e.allowed?"ok":"no"}"><b>${esc(e.who)}</b> asks for <code>${esc(e.scope)}</code>: ${e.allowed?"granted":"denied"}<small>${esc(e.why.join(" ").replace(/^[^(]*\(|\)$/g,""))}</small></div>`).join("");
+
+const L=R.latencyMs;
+const cost=[
+  ["People × MCP servers × read/write",`${R.org.people} × ${R.org.servers} × 2 = ${lr.t0Ontology.decisionsChecked}`],
+  ["Tool calls in the day-one sweep",lr.t0Ontology.toolCalls.toLocaleString()],
+  ["Token exchanges at the IdP",lr.t0Ontology.tokenExchanges.toLocaleString()],
+  ["First call to a server, p50 / p95",`${L.firstAccessP50} / ${L.firstAccessP95} ms`],
+  ["Later calls, p50 / p95",`${L.warmP50} / ${L.warmP95} ms`],
+  ["Mismatches, ontology-backed IdP, quarter end",`${lr.afterQuarterOntology.mismatches} of ${lr.afterQuarterOntology.decisionsChecked}`],
+  ["Mismatches vs. its own rules, department-rule IdP",`${lr.afterQuarterGroupRules.mismatches} of ${lr.afterQuarterGroupRules.decisionsChecked}`],
+  ["Whole study run time",`${R.durationSec} s`]
+];
+$("cost").innerHTML=cost.map(([a,b])=>`<tr><td data-l="Measure">${esc(a)}</td><td class="n" data-l="Value">${esc(b)}</td></tr>`).join("");
+}
+</script>

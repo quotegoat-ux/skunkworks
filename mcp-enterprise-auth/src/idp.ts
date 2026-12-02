@@ -38,9 +38,34 @@ export interface PolicyRule {
   scopes: string[];
 }
 
+export interface PolicyRequest {
+  user: User;
+  clientId: string;
+  audience: string;
+  resource: string;
+  requested: Set<string> | null;
+}
+
+export type PolicyDecision =
+  | { allowed: true; scopes: Set<string>; why: string[] }
+  | { allowed: false; reason: string; why?: string[] };
+
+/** Anything that can answer "may this user, via this client, get these scopes at this MCP server?" */
+export type Policy = (req: PolicyRequest) => PolicyDecision;
+
+export interface AuditEntry {
+  at: number;
+  sub: string;
+  clientId: string;
+  resource: string;
+  requested: string;
+  decision: PolicyDecision;
+}
+
 export interface IdpDirectory {
-  users: Map<string, User>;
-  policy: PolicyRule[];
+  users: { get(sub: string): User | undefined };
+  policy: Policy;
+  audit: AuditEntry[];
 }
 
 export const IDP_CLIENT_ID = "quotegoat-agent";
@@ -56,24 +81,17 @@ export function seedDirectory(urls: StackUrls): IdpDirectory {
     ].map((u) => [u.sub, u]),
   );
   const target = { clientId: IDP_CLIENT_ID, audience: urls.asIssuer, resource: urls.mcpResource };
-  const policy: PolicyRule[] = [
+  const rules: PolicyRule[] = [
     { description: "Sales can read and write quotes", ...target, groups: ["sales"], scopes: [SCOPE_READ, SCOPE_WRITE] },
     { description: "Engineering can read quotes", ...target, groups: ["engineering"], scopes: [SCOPE_READ] },
   ];
-  return { users, policy };
+  return { users, policy: rulePolicy(rules), audit: [] };
 }
 
-export type PolicyDecision =
-  | { allowed: true; scopes: Set<string>; rules: string[] }
-  | { allowed: false; reason: string };
-
-/** Pure policy evaluation, separate from HTTP so it is easy to read and test. */
-export function evaluatePolicy(
-  dir: IdpDirectory,
-  req: { user: User; clientId: string; audience: string; resource: string; requested: Set<string> | null },
-): PolicyDecision {
+/** Flat admin rules: group -> (client, server) -> scopes. Pure, so it is easy to read and test. */
+export const rulePolicy = (allRules: PolicyRule[]): Policy => (req) => {
   if (req.user.disabled) return { allowed: false, reason: "user is disabled" };
-  const rules = dir.policy.filter(
+  const rules = allRules.filter(
     (r) =>
       r.clientId === req.clientId &&
       r.audience === req.audience &&
@@ -85,8 +103,8 @@ export function evaluatePolicy(
   // Down-scope: grant what was asked for that policy allows. No `scope` means "everything policy allows".
   const scopes = req.requested ? intersect(req.requested, permitted) : permitted;
   if (scopes.size === 0) return { allowed: false, reason: "none of the requested scopes are permitted" };
-  return { allowed: true, scopes, rules: rules.map((r) => r.description) };
-}
+  return { allowed: true, scopes, why: rules.map((r) => r.description) };
+};
 
 export interface Idp extends Running {
   directory: IdpDirectory;
@@ -200,16 +218,19 @@ export async function startIdp(urls: StackUrls, directory = seedDirectory(urls))
         const user = directory.users.get(sub);
         if (!user) return oauthError(res, 400, "invalid_grant", "unknown subject");
 
-        const resource = form.get("resource") ?? directory.policy.find((r) => r.audience === audience)?.resource;
-        if (!resource) return oauthError(res, 400, "invalid_target", "unknown resource for audience");
+        // The extension makes `resource` optional; this sketch's IdP needs it to pick a policy.
+        const resource = form.get("resource");
+        if (!resource) return oauthError(res, 400, "invalid_target", "resource is required by this IdP");
 
-        const decision = evaluatePolicy(directory, {
+        const requested = form.has("scope") ? scopeSet(form.get("scope")) : null;
+        const decision = directory.policy({
           user,
           clientId,
           audience,
           resource,
-          requested: form.has("scope") ? scopeSet(form.get("scope")) : null,
+          requested,
         });
+        directory.audit.push({ at: Date.now(), sub: user.sub, clientId, resource, requested: scopeString(requested ?? []), decision });
         if (!decision.allowed) return oauthError(res, 400, "invalid_grant", `denied by enterprise policy: ${decision.reason}`);
 
         const scope = scopeString(decision.scopes);

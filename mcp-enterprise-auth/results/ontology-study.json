@@ -1,0 +1,751 @@
+{
+  "generatedAt": "2026-12-02T17:36:22.101Z",
+  "durationSec": 11.1,
+  "org": {
+    "people": 216,
+    "contractors": 32,
+    "units": 15,
+    "functions": 10,
+    "domains": [
+      {
+        "id": "quotes",
+        "name": "Quotes",
+        "classification": "confidential",
+        "steward": "Sales"
+      },
+      {
+        "id": "crm",
+        "name": "CRM",
+        "classification": "confidential",
+        "steward": "Revenue"
+      },
+      {
+        "id": "pricing",
+        "name": "Pricing",
+        "classification": "confidential",
+        "steward": "Finance"
+      },
+      {
+        "id": "billing",
+        "name": "Billing",
+        "classification": "restricted",
+        "steward": "Accounting"
+      },
+      {
+        "id": "code",
+        "name": "Source code",
+        "classification": "internal",
+        "steward": "Engineering"
+      },
+      {
+        "id": "tickets",
+        "name": "Support tickets",
+        "classification": "internal",
+        "steward": "Support"
+      },
+      {
+        "id": "hr",
+        "name": "HR records",
+        "classification": "restricted",
+        "steward": "People (HR)"
+      },
+      {
+        "id": "wiki",
+        "name": "Company wiki",
+        "classification": "internal",
+        "steward": "Acme"
+      }
+    ],
+    "servers": 8
+  },
+  "policySize": {
+    "ontologyRules": 6,
+    "ontologyFacts": 34,
+    "groupRuleRows": 32
+  },
+  "liveRuns": {
+    "t0Ontology": {
+      "toolCalls": 4136,
+      "decisionsChecked": 3456,
+      "mismatches": 0,
+      "tokenExchanges": 3456
+    },
+    "afterQuarterOntology": {
+      "decisionsChecked": 3456,
+      "mismatches": 0
+    },
+    "afterQuarterGroupRules": {
+      "decisionsChecked": 3456,
+      "mismatches": 0,
+      "overGrants": 119,
+      "underGrants": 48
+    }
+  },
+  "latencyMs": {
+    "firstAccessP50": 25.82,
+    "firstAccessP95": 59.91,
+    "warmP50": 4.82,
+    "warmP95": 11.8
+  },
+  "t0": {
+    "ontologyGrants": 1096,
+    "groupGrants": 1173,
+    "groupOverGrants": 77,
+    "groupOverGrantReasons": {
+      "Classification above clearance": 18,
+      "Contractor write": 59
+    },
+    "denialReasons": {
+      "Job doesn't write it": 464,
+      "Classification above clearance": 1060,
+      "No stewardship or job need": 302,
+      "Client not approved for domain": 432,
+      "Job writes it, unit doesn't steward it": 6,
+      "Contractor write": 96
+    }
+  },
+  "matrix": [
+    {
+      "fn": "Account executive",
+      "people": 52,
+      "contractors": 0,
+      "cells": [
+        {
+          "server": "quotes",
+          "read": 1,
+          "write": 1
+        },
+        {
+          "server": "crm",
+          "read": 1,
+          "write": 1
+        },
+        {
+          "server": "pricing",
+          "read": 1,
+          "write": 0
+        },
+        {
+          "server": "billing",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "code",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "tickets",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "hr",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "wiki",
+          "read": 1,
+          "write": 1
+        }
+      ]
+    },
+    {
+      "fn": "Sales manager",
+      "people": 6,
+      "contractors": 0,
+      "cells": [
+        {
+          "server": "quotes",
+          "read": 1,
+          "write": 1
+        },
+        {
+          "server": "crm",
+          "read": 1,
+          "write": 1
+        },
+        {
+          "server": "pricing",
+          "read": 1,
+          "write": 0
+        },
+        {
+          "server": "billing",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "code",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "tickets",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "hr",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "wiki",
+          "read": 1,
+          "write": 1
+        }
+      ]
+    },
+    {
+      "fn": "Sales ops analyst",
+      "people": 11,
+      "contractors": 2,
+      "cells": [
+        {
+          "server": "quotes",
+          "read": 0.8181818181818182,
+          "write": 0
+        },
+        {
+          "server": "crm",
+          "read": 0.8181818181818182,
+          "write": 0.8181818181818182
+        },
+        {
+          "server": "pricing",
+          "read": 0.8181818181818182,
+          "write": 0
+        },
+        {
+          "server": "billing",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "code",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "tickets",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "hr",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "wiki",
+          "read": 1,
+          "write": 0.8181818181818182
+        }
+      ]
+    },
+    {
+      "fn": "Accountant",
+      "people": 13,
+      "contractors": 2,
+      "cells": [
+        {
+          "server": "quotes",
+          "read": 0.8461538461538461,
+          "write": 0
+        },
+        {
+          "server": "crm",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "pricing",
+          "read": 0.8461538461538461,
+          "write": 0
+        },
+        {
+          "server": "billing",
+          "read": 0.8461538461538461,
+          "write": 0.8461538461538461
+        },
+        {
+          "server": "code",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "tickets",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "hr",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "wiki",
+          "read": 1,
+          "write": 0.8461538461538461
+        }
+      ]
+    },
+    {
+      "fn": "FP&A analyst",
+      "people": 7,
+      "contractors": 0,
+      "cells": [
+        {
+          "server": "quotes",
+          "read": 1,
+          "write": 0
+        },
+        {
+          "server": "crm",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "pricing",
+          "read": 1,
+          "write": 1
+        },
+        {
+          "server": "billing",
+          "read": 1,
+          "write": 0
+        },
+        {
+          "server": "code",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "tickets",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "hr",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "wiki",
+          "read": 1,
+          "write": 1
+        }
+      ]
+    },
+    {
+      "fn": "Software engineer",
+      "people": 78,
+      "contractors": 18,
+      "cells": [
+        {
+          "server": "quotes",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "crm",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "pricing",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "billing",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "code",
+          "read": 1,
+          "write": 0.7692307692307693
+        },
+        {
+          "server": "tickets",
+          "read": 1,
+          "write": 0
+        },
+        {
+          "server": "hr",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "wiki",
+          "read": 1,
+          "write": 0.7692307692307693
+        }
+      ]
+    },
+    {
+      "fn": "Engineering manager",
+      "people": 7,
+      "contractors": 0,
+      "cells": [
+        {
+          "server": "quotes",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "crm",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "pricing",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "billing",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "code",
+          "read": 1,
+          "write": 1
+        },
+        {
+          "server": "tickets",
+          "read": 1,
+          "write": 0
+        },
+        {
+          "server": "hr",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "wiki",
+          "read": 1,
+          "write": 1
+        }
+      ]
+    },
+    {
+      "fn": "Support agent",
+      "people": 31,
+      "contractors": 9,
+      "cells": [
+        {
+          "server": "quotes",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "crm",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "pricing",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "billing",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "code",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "tickets",
+          "read": 1,
+          "write": 0.7096774193548387
+        },
+        {
+          "server": "hr",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "wiki",
+          "read": 1,
+          "write": 0.7096774193548387
+        }
+      ]
+    },
+    {
+      "fn": "HR partner",
+      "people": 6,
+      "contractors": 0,
+      "cells": [
+        {
+          "server": "quotes",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "crm",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "pricing",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "billing",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "code",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "tickets",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "hr",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "wiki",
+          "read": 1,
+          "write": 1
+        }
+      ]
+    },
+    {
+      "fn": "Counsel",
+      "people": 5,
+      "contractors": 1,
+      "cells": [
+        {
+          "server": "quotes",
+          "read": 0.8,
+          "write": 0
+        },
+        {
+          "server": "crm",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "pricing",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "billing",
+          "read": 0.8,
+          "write": 0
+        },
+        {
+          "server": "code",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "tickets",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "hr",
+          "read": 0,
+          "write": 0
+        },
+        {
+          "server": "wiki",
+          "read": 1,
+          "write": 0.8
+        }
+      ]
+    }
+  ],
+  "servers": [
+    "quotes",
+    "crm",
+    "pricing",
+    "billing",
+    "code",
+    "tickets",
+    "hr",
+    "wiki"
+  ],
+  "timeline": [
+    {
+      "event": "t0",
+      "label": "Rules written",
+      "factEdits": 0,
+      "touched": 0,
+      "over": 77,
+      "under": 0,
+      "staleRuleRows": 0
+    },
+    {
+      "event": "transfer-support-eng",
+      "label": "6 support agents move to Product Eng as engineers",
+      "factEdits": 12,
+      "touched": 6,
+      "over": 77,
+      "under": 0,
+      "staleRuleRows": 0
+    },
+    {
+      "event": "transfer-ae-ops",
+      "label": "3 account execs move to Sales Ops",
+      "factEdits": 6,
+      "touched": 3,
+      "over": 77,
+      "under": 0,
+      "staleRuleRows": 0
+    },
+    {
+      "event": "promote",
+      "label": "4 account execs promoted to sales manager",
+      "factEdits": 4,
+      "touched": 4,
+      "over": 77,
+      "under": 0,
+      "staleRuleRows": 0
+    },
+    {
+      "event": "convert",
+      "label": "5 platform contractors converted to employees",
+      "factEdits": 5,
+      "touched": 5,
+      "over": 67,
+      "under": 0,
+      "staleRuleRows": 0
+    },
+    {
+      "event": "offboard",
+      "label": "10 people leave",
+      "factEdits": 10,
+      "touched": 10,
+      "over": 63,
+      "under": 0,
+      "staleRuleRows": 0
+    },
+    {
+      "event": "new-team",
+      "label": "New Sales Central team; 8 West account execs move in",
+      "factEdits": 9,
+      "touched": 8,
+      "over": 63,
+      "under": 56,
+      "staleRuleRows": 1
+    },
+    {
+      "event": "reclassify",
+      "label": "Pricing reclassified confidential to restricted",
+      "factEdits": 1,
+      "touched": 89,
+      "over": 119,
+      "under": 48,
+      "staleRuleRows": 4
+    }
+  ],
+  "afterQuarter": {
+    "overGrantReasons": {
+      "Classification above clearance": 74,
+      "Contractor write": 45
+    },
+    "underGrantUnits": [
+      [
+        "Sales Central",
+        48
+      ]
+    ]
+  },
+  "examples": [
+    {
+      "who": "Account executive, Sales East",
+      "scope": "quotes:write",
+      "allowed": true,
+      "why": [
+        "quotes:write: granted (Account executive produces Quotes; member of Sales East ⊂ Sales ⊂ Revenue ⊂ Acme (steward Sales))"
+      ]
+    },
+    {
+      "who": "Sales ops analyst, Sales Ops",
+      "scope": "billing:read",
+      "allowed": false,
+      "why": [
+        "billing:read: denied (Billing is restricted; employee Sales ops analyst clearance is confidential)"
+      ]
+    },
+    {
+      "who": "Sales manager, Sales East",
+      "scope": "pricing:write",
+      "allowed": false,
+      "why": [
+        "pricing:write: denied (Sales manager produces Pricing, but writes need membership in its steward Finance)"
+      ]
+    },
+    {
+      "who": "Software engineer (contractor), Platform",
+      "scope": "code:write",
+      "allowed": false,
+      "why": [
+        "code:write: denied (contractors never write)"
+      ]
+    },
+    {
+      "who": "HR partner, People (HR)",
+      "scope": "hr:read",
+      "allowed": false,
+      "why": [
+        "hr:read: denied (QuoteGoat agent is not approved for HR records)"
+      ]
+    },
+    {
+      "who": "Support agent, Support",
+      "scope": "wiki:write",
+      "allowed": true,
+      "why": [
+        "wiki:write: granted (Support agent produces Company wiki; member of Support ⊂ Acme (steward Acme))"
+      ]
+    }
+  ],
+  "tensions": [
+    [
+      "Support agent → crm:read · Classification above clearance",
+      22
+    ],
+    [
+      "Sales ops analyst → billing:read · Classification above clearance",
+      9
+    ],
+    [
+      "Sales manager → pricing:write · Job writes it, unit doesn't steward it",
+      6
+    ],
+    [
+      "HR partner → hr:read · Client not approved for domain",
+      6
+    ],
+    [
+      "HR partner → hr:write · Client not approved for domain",
+      6
+    ],
+    [
+      "Counsel → hr:read · Client not approved for domain",
+      4
+    ]
+  ]
+}

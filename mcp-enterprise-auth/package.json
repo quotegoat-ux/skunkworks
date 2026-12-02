@@ -7,8 +7,9 @@
   "scripts": {
     "demo": "tsx src/demo.ts",
     "start": "tsx src/start.ts",
-    "test": "tsx --test src/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "test": "tsx --test src/*.test.ts src/ontology/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "study": "tsx src/ontology/study.ts"
   },
   "engines": {
     "node": ">=22"
