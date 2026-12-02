@@ -1,0 +1,272 @@
+<title>Enterprise MCP Auth</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: technical architecture for colleagues
+   IDEA an architect's site plan: two plots of land (the enterprise, the MCP vendor), buildings on them, numbered routes between
+   PICTURE the four components on their zones, the active hop drawn black with a yellow token travelling it; stepper drives it
+   COLOUR white ground, black ink, concrete planes for zones, safety yellow only for the token / active step, red for denials
+   TYPE Hanken Grotesk 500 display + Hanken Grotesk text, JetBrains Mono for wire messages
+   LAYOUT laptop: title row, full-width plan, step detail split (prose | wire). phone: title, plan (vertical), stepper, detail stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111110,#ecece8);--mute:light-dark(#5e5e5a,#a3a39d);--line:light-dark(#c9c9c4,#3b3b38);--z1:light-dark(#e2e2de,#262624);--z2:light-dark(#f1f1ee,#20201f);--box:light-dark(#ffffff,#1a1a19);--yel:#ffe600;--red:light-dark(#c8301c,#ff6a52);--code:light-dark(#f4f4f1,#232322)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,3.5vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:500;font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;max-width:16ch}
+h2{font-weight:500;font-size:26px;line-height:1.15;letter-spacing:-.01em;margin:0 0 14px}
+.top{display:grid;gap:20px 48px;align-items:end}
+@media(min-width:900px){.top{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.lede{font-size:17px;max-width:62ch;margin:0}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:14px;margin:0;border-top:1px solid var(--ink);padding-top:12px}
+.facts dt{color:var(--mute);font-size:13px}.facts dd{margin:0;font-weight:700;font-size:17px}
+.plan{border:1px solid var(--ink);margin-top:28px}
+.fig{position:relative;height:clamp(360px,44vw,500px)}
+@media(max-width:639px){.fig{height:620px}}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:"Hanken Grotesk",system-ui,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;border-top:1px solid var(--ink);padding:12px 14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--line);min-height:44px;min-width:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:1px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.steps button[aria-current=true]{background:var(--yel);color:#111;border-color:#111;font-weight:700}
+.steps button.deny{color:var(--red);border-color:var(--red)}
+.detail{display:grid;gap:20px 40px;padding:20px 14px 24px;border-top:1px solid var(--line)}
+@media(min-width:900px){.detail{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}}
+.detail h3{font-size:22px;font-weight:500;margin:0 0 8px;letter-spacing:-.01em}
+.detail p{margin:0 0 10px;max-width:60ch}
+.where{font-size:14px;color:var(--mute)}
+.where code{color:var(--ink)}
+pre{margin:0;background:var(--code);padding:14px 16px;font:13px/1.6 "JetBrains Mono",ui-monospace,monospace;overflow-x:auto;white-space:pre}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88em}
+.deny-note{color:var(--red);font-weight:700}
+.cols{display:grid;gap:32px 48px}
+@media(min-width:900px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:14px;border-bottom:1px solid var(--ink);padding:8px 10px 8px 0}
+td{border-bottom:1px solid var(--line);padding:10px 10px 10px 0;vertical-align:top}
+ul.tight{margin:0;padding-left:18px}ul.tight li{margin-bottom:8px}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
+footer{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 6px 6px 0}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:13px;color:var(--mute)}}
+</style>
+
+<div class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>The IdP decides which MCP servers an employee's agent can reach</h1>
+      <p class="lede">A working sketch of MCP's Enterprise-Managed Authorization extension on protocol 2026-07-28. The user signs in once. After that the client trades their ID Token for an ID-JAG at the corporate IdP, and the ID-JAG for an access token at the MCP server's authorization server, with no browser and no consent screen.</p>
+    </div>
+    <dl class="facts">
+      <div><dt>MCP protocol</dt><dd>2026-07-28</dd></div>
+      <div><dt>Extension</dt><dd>Enterprise-managed auth</dd></div>
+      <div><dt>Grants</dt><dd>RFC 8693 + 7523</dd></div>
+      <div><dt>Tests</dt><dd>13 passing</dd></div>
+    </dl>
+  </div>
+
+  <section class="plan" aria-label="Architecture and flow">
+    <div class="fig" id="fig"><svg id="svg" role="img" aria-label="Components and the selected step of the flow"></svg></div>
+    <div class="bar">
+      <div class="seg" id="who" role="group" aria-label="Scenario"></div>
+      <div class="seg steps" id="steps" role="group" aria-label="Steps"></div>
+    </div>
+    <div class="detail" id="detail" aria-live="polite"></div>
+  </section>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap cols">
+  <section>
+    <h2>Four components, each one file</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>Component</th><th>Port</th><th>Does</th></tr></thead>
+      <tbody>
+        <tr><td data-l="Component"><b>Enterprise IdP</b><br><code>src/idp.ts</code></td><td data-l="Port">4000</td><td data-l="Does">OIDC SSO with PKCE. Token Exchange from ID Token to ID-JAG after evaluating group policy, down-scoping to what policy allows.</td></tr>
+        <tr><td data-l="Component"><b>MCP authorization server</b><br><code>src/auth-server.ts</code></td><td data-l="Port">4100</td><td data-l="Does">Advertises the <code>id-jag</code> grant profile. Validates the ID-JAG (trusted issuer, <code>aud</code>, <code>typ</code>, <code>client_id</code>, <code>jti</code>), links the account, issues an access token bound to the MCP server.</td></tr>
+        <tr><td data-l="Component"><b>MCP server</b><br><code>src/mcp-server.ts</code></td><td data-l="Port">4200</td><td data-l="Does">Stateless Streamable HTTP. <code>server/discover</code>, <code>tools/list</code>, <code>tools/call</code>. 401 and 403 challenges per tool scope.</td></tr>
+        <tr><td data-l="Component"><b>MCP client</b><br><code>src/client.ts</code></td><td data-l="Port">library</td><td data-l="Does">SSO, discovery, both grants, scope step-up. Declares the extension in every request's <code>_meta</code>.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <section>
+    <h2>What policy does to each employee</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>User</th><th>Groups</th><th>Outcome</th></tr></thead>
+      <tbody>
+        <tr><td data-l="User">Alice</td><td data-l="Groups">sales</td><td data-l="Outcome">Read and write. Her pre-SSO account is linked by email, then by <code>iss</code>+<code>sub</code>.</td></tr>
+        <tr><td data-l="User">Bob</td><td data-l="Groups">engineering</td><td data-l="Outcome">Reads. A write triggers step-up; the IdP grants read only, so the client stops.</td></tr>
+        <tr><td data-l="User">Carol</td><td data-l="Groups">contractors</td><td data-l="Outcome">No rule. The IdP refuses the ID-JAG; the MCP server never sees her.</td></tr>
+        <tr><td data-l="User">Alice, removed from sales</td><td data-l="Groups">none</td><td data-l="Outcome">Cached token works until it expires (10 min). The next exchange is refused.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+  <section>
+    <h2>What 2026-07-28 changes on the wire</h2>
+    <ul class="tight">
+      <li>No <code>initialize</code> and no <code>Mcp-Session-Id</code>. Version, client info and capabilities ride in each request's <code>_meta</code>, which is where the client declares the extension.</li>
+      <li><code>server/discover</code> replaces the handshake. The sketch leaves it unauthenticated so a client sees the extension before it has a token.</li>
+      <li><code>Mcp-Method</code> and <code>Mcp-Name</code> headers must match the body (<code>-32020</code>); an unknown version is <code>-32022</code>.</li>
+      <li>Results carry <code>resultType</code>; discover and list results carry <code>ttlMs</code> and <code>cacheScope</code>.</li>
+      <li>Client credentials are keyed by authorization server issuer, and Client ID Metadata Documents replace Dynamic Client Registration.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>Where the sketch cuts corners</h2>
+    <ul class="tight">
+      <li>All state is in memory and keys are generated at boot.</li>
+      <li>Login is a <code>login_hint</code>; there is no browser page.</li>
+      <li>Shared client secrets at the IdP and AS. Production wants <code>private_key_jwt</code> and a Client ID Metadata Document.</li>
+      <li>OIDC ID Tokens only; no SAML or refresh-token subject.</li>
+      <li>Hand-rolled MCP server, so the auth surface stays visible. Swap in an SDK once SDKs ship 2026-07-28.</li>
+      <li>Revocation lands at the next exchange, so it is only as fast as the access token lifetime.</li>
+    </ul>
+  </section>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <footer>Code: <a href="https://github.com/quotegoat-ux/skunkworks/tree/claude/project-thread-rkmk89/mcp-enterprise-auth">skunkworks / mcp-enterprise-auth</a>. Run <code>npm run demo</code> to print every token's claims. Spec: <a href="https://modelcontextprotocol.io/extensions/auth/enterprise-managed-authorization">Enterprise-Managed Authorization</a>, <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">MCP 2026-07-28 changes</a>. Users and companies are sample data.</footer>
+</div></div>
+
+<script>
+{
+const NODES={
+  client:{name:"MCP client",sub:"quotegoat-agent"},
+  idp:{name:"Enterprise IdP",sub:"acme SSO + policy"},
+  as:{name:"MCP auth server",sub:"accepts ID-JAGs"},
+  mcp:{name:"MCP server",sub:"/mcp · 2026-07-28"}
+};
+const S={
+  sso:{n:1,from:"client",to:"idp",off:-1,title:"Employee signs in once",body:"Standard OIDC with PKCE. The IdP can demand MFA here. The client keeps the ID Token; it is the subject for every later exchange.",where:"client.ts login() · idp.ts /authorize, /token",wire:`GET /authorize?response_type=code&client_id=quotegoat-agent
+    &code_challenge=…&code_challenge_method=S256
+302 → callback?code=…&state=…&iss=http://localhost:4000
+
+POST /token  grant_type=authorization_code
+200 { "id_token": "eyJ…", "token_type": "Bearer" }
+    id_token: { iss: idp, sub: "00u_alice", aud: "quotegoat-agent" }`},
+  call:{n:2,from:"client",to:"mcp",off:-1,title:"First call is challenged",body:"The client sends tools/call with no token. The MCP server answers 401 and points at its Protected Resource Metadata, which names the authorization server.",where:"mcp-server.ts challenge() · RFC 9728",wire:`POST /mcp
+MCP-Protocol-Version: 2026-07-28
+Mcp-Method: tools/call   Mcp-Name: list_quotes
+{ "method":"tools/call", "params":{ "name":"list_quotes",
+  "_meta":{ "io.modelcontextprotocol/clientCapabilities":
+    { "extensions":{ "io.modelcontextprotocol/enterprise-managed-authorization":{} } } } } }
+
+401  WWW-Authenticate: Bearer scope="quotes:read",
+     resource_metadata=".../.well-known/oauth-protected-resource/mcp"`},
+  disc:{n:3,from:"client",to:"as",off:-1,title:"Client confirms the AS takes ID-JAGs",body:"AS metadata lists the id-jag grant profile, so the client skips the interactive OAuth flow entirely. If it were missing, the client would fall back to the normal browser flow.",where:"client.ts discoverAuthorization() · extension §6",wire:`GET /.well-known/oauth-authorization-server
+200 { "issuer": "http://localhost:4100",
+      "grant_types_supported": ["urn:ietf:params:oauth:grant-type:jwt-bearer"],
+      "authorization_grant_profiles_supported":
+        ["urn:ietf:params:oauth:grant-profile:id-jag"] }`},
+  exch:{n:4,from:"client",to:"idp",off:1,title:"IdP evaluates policy and issues an ID-JAG",body:"RFC 8693 Token Exchange. Audience is the AS, resource is the MCP server. Policy matches user groups, client, audience and resource, and grants the intersection of requested and permitted scopes.",where:"idp.ts evaluatePolicy() · extension §4",wire:`POST /token
+grant_type=urn:ietf:params:oauth:grant-type:token-exchange
+requested_token_type=urn:ietf:params:oauth:token-type:id-jag
+audience=http://localhost:4100  resource=http://localhost:4200/mcp
+scope=quotes:read  subject_token=<ID Token>
+
+200 { "issued_token_type": "…:id-jag", "token_type": "N_A",
+      "access_token": "<ID-JAG>", "scope": "quotes:read", "expires_in": 300 }
+    ID-JAG (typ oauth-id-jag+jwt): { iss: idp, sub: "00u_alice",
+      aud: as, resource: mcp, client_id: "quotegoat-agent", scope }`},
+  bear:{n:5,from:"client",to:"as",off:1,title:"AS trades the ID-JAG for an access token",body:"RFC 7523 JWT bearer grant. The AS verifies the signature against the trusted IdP's JWKS, checks aud, typ, expiry, that client_id matches the authenticated client, and that the jti is unused. Then it links the account and issues a token bound to the MCP server.",where:"auth-server.ts /token · extension §5",wire:`POST /token
+grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer
+assertion=<ID-JAG>  client_id=quotegoat-agent  client_secret=…
+
+200 { "token_type": "Bearer", "access_token": "<at+jwt>",
+      "scope": "quotes:read", "expires_in": 600 }
+    access token: { iss: as, sub: "acct_legacy_7f3",
+      aud: "http://localhost:4200/mcp", scope: "quotes:read" }`},
+  use:{n:6,from:"client",to:"mcp",off:1,title:"Call succeeds",body:"The MCP server verifies the token against the AS JWKS with aud set to its own resource identifier, checks the tool's scope, and returns a complete result. A write tool needing more scope sends the client back to step 4.",where:"mcp-server.ts tools/call",wire:`POST /mcp   Authorization: Bearer <at+jwt>
+200 { "result": { "resultType": "complete",
+      "structuredContent": { "quotes": [ … ] },
+      "_meta": { "io.modelcontextprotocol/serverInfo": { … } } } }`},
+  stepup:{n:7,from:"client",to:"idp",off:1,deny:true,title:"Step-up: the IdP says no to write",body:"create_quote returns 403 insufficient_scope for quotes:write. The client asks the IdP for read and write. Policy for engineering grants read only, so the new token still lacks write and the client stops instead of looping.",where:"client.ts authedRpc() · MCP scope challenge handling",wire:`403  WWW-Authenticate: Bearer error="insufficient_scope",
+     scope="quotes:write", resource_metadata="…"
+
+POST /token  (token exchange)  scope=quotes:read quotes:write
+200 { "scope": "quotes:read" }        ← down-scoped by policy
+
+✗ enterprise policy granted only "quotes:read"; tools/call needs "quotes:write"`},
+  denied:{n:4,from:"client",to:"idp",off:1,deny:true,title:"IdP refuses the ID-JAG",body:"No rule lets contractors use this client with this MCP server. The client never gets a token, so the MCP server and its authorization server never hear about Carol.",where:"idp.ts evaluatePolicy()",wire:`POST /token  (token exchange)  audience=… resource=…/mcp
+
+400 { "error": "invalid_grant",
+      "error_description": "denied by enterprise policy: no policy grants
+        this user + client access to this MCP server" }`}
+};
+const SCEN={
+  alice:{label:"Alice · sales",steps:["sso","call","disc","exch","bear","use"]},
+  bob:{label:"Bob · engineering",steps:["sso","call","disc","exch","bear","use","stepup"]},
+  carol:{label:"Carol · contractor",steps:["sso","call","disc","denied"]}
+};
+let who="alice",idx=0;
+const svg=document.getElementById("svg"),fig=document.getElementById("fig");
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function layout(W,H){
+  const narrow=W<640,bw=Math.min(200,narrow?W*.42:W*.2),bh=62;
+  const P=narrow?{client:[.5,.36],idp:[.5,.1],as:[.26,.84],mcp:[.74,.84]}:{client:[.15,.58],idp:[.42,.22],as:[.82,.22],mcp:[.82,.76]};
+  const pos={};for(const k in P)pos[k]={x:P[k][0]*W,y:P[k][1]*H};
+  const zones=narrow?[{x:8,y:8,w:W-16,h:H*.5,label:"Enterprise (acme)",fill:"var(--z1)",lx:16,ly:26},{x:8,y:H*.62,w:W-16,h:H*.38-8,label:"MCP vendor (quotegoat)",fill:"var(--z2)",lx:16,ly:H*.62+22}]
+    :[{x:8,y:8,w:W*.58,h:H-16,label:"Enterprise (acme)",fill:"var(--z1)",lx:22,ly:H-22},{x:W*.62,y:8,w:W*.38-8,h:H-16,label:"MCP vendor (quotegoat)",fill:"var(--z2)",lx:W*.62+14,ly:H-22}];
+  return{pos,bw,bh,zones,narrow};
+}
+function seg(a,b,off,bw,bh){
+  let dx=b.x-a.x,dy=b.y-a.y;const L=Math.hypot(dx,dy);dx/=L;dy/=L;
+  const px=-dy*off*15,py=dx*off*15;
+  const t=Math.min(bw/2/Math.abs(dx||1e-9),bh/2/Math.abs(dy||1e-9))+6;
+  return{x1:a.x+px+dx*t,y1:a.y+py+dy*t,x2:b.x+px-dx*(t+4),y2:b.y+py-dy*(t+4)};
+}
+let anim=0;
+function draw(){
+  const W=fig.clientWidth,H=fig.clientHeight,{pos,bw,bh,zones,narrow}=layout(W,H);
+  const steps=SCEN[who].steps.map(k=>S[k]),cur=steps[idx];
+  let o=`<defs>${["mute","ink","red"].map(c=>`<marker id="m-${c}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--${c==="mute"?"line":c})"/></marker>`).join("")}</defs>`;
+  o+=zones.map(z=>`<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" fill="${z.fill}"/><text x="${z.lx}" y="${z.ly}" font-size="14" font-weight="700" fill="var(--mute)" style="stroke:${z.fill}">${z.label}</text>`).join("");
+  const trust=narrow?[]:[["as","idp","trusts IdP JWKS"],["mcp","as","trusts AS JWKS"]];
+  for(const [a,b,l] of trust){const s=seg(pos[a],pos[b],0,bw,bh);o+=`<line x1="${s.x1}" y1="${s.y1}" x2="${s.x2}" y2="${s.y2}" stroke="var(--mute)" stroke-dasharray="3 5" stroke-width="1.5" marker-end="url(#m-mute)"/><text x="${(s.x1+s.x2)/2+8}" y="${(s.y1+s.y2)/2-6}" font-size="13" fill="var(--mute)">${l}</text>`}
+  const drawn=new Set();
+  steps.forEach((st,i)=>{
+    const key=st.from+st.to+st.off;if(drawn.has(key)&&i!==idx)return;drawn.add(key);
+    const s=seg(pos[st.from],pos[st.to],st.off,bw,bh),on=i===idx,c=on?(st.deny?"red":"ink"):"mute";
+    o+=`<line class="hop" data-i="${i}" x1="${s.x1}" y1="${s.y1}" x2="${s.x2}" y2="${s.y2}" stroke="var(--${c==="mute"?"line":c})" stroke-width="${on?3:1.5}" marker-end="url(#m-${c})"/>`;
+  });
+  steps.forEach((st,i)=>{
+    const s=seg(pos[st.from],pos[st.to],st.off,bw,bh),on=i===idx,f=.3+.1*(st.n%3);
+    const x=s.x1+(s.x2-s.x1)*f,y=s.y1+(s.y2-s.y1)*f;
+    if(!on&&steps.some((o2,j)=>j===idx&&o2.from+o2.to+o2.off===st.from+st.to+st.off))return;
+    o+=`<g style="cursor:pointer" data-go="${i}"><circle cx="${x}" cy="${y}" r="13" fill="${on?(st.deny?"var(--red)":"var(--yel)"):"var(--bg)"}" stroke="${on?"#111":"var(--line)"}" stroke-width="1.5"/><text x="${x}" y="${y+4.5}" text-anchor="middle" font-size="13" font-weight="700" fill="${on?(st.deny?"#fff":"#111"):"var(--mute)"}" style="stroke:none">${st.n}</text></g>`;
+  });
+  for(const k in NODES){
+    const p=pos[k],n=NODES[k],act=cur.from===k||cur.to===k;
+    o+=`<g><rect x="${p.x-bw/2+4}" y="${p.y-bh/2+4}" width="${bw}" height="${bh}" fill="var(--line)" opacity=".5"/><rect x="${p.x-bw/2}" y="${p.y-bh/2}" width="${bw}" height="${bh}" fill="var(--box)" stroke="var(--ink)" stroke-width="${act?2.5:1}"/>
+    <text x="${p.x}" y="${p.y-3}" text-anchor="middle" font-size="${bw<150?14:16}" font-weight="700" fill="var(--ink)" style="stroke:none">${n.name}</text><text x="${p.x}" y="${p.y+17}" text-anchor="middle" font-size="13" fill="var(--mute)" style="stroke:none">${n.sub}</text></g>`;
+  }
+  const s=seg(pos[cur.from],pos[cur.to],cur.off,bw,bh);
+  o+=`<circle id="tok" cx="${s.x2}" cy="${s.y2}" r="7" fill="${cur.deny?"var(--red)":"var(--yel)"}" stroke="#111" stroke-width="1.5"/>`;
+  svg.innerHTML=o;
+  svg.querySelectorAll("[data-go]").forEach(g=>g.addEventListener("click",()=>go(+g.dataset.go)));
+  cancelAnimationFrame(anim);
+  if(!reduce&&draw.fresh){draw.fresh=false;const tok=document.getElementById("tok"),t0=performance.now();
+    const f=t=>{const k=Math.min(1,(t-t0)/900),e=1-(1-k)**3;tok.setAttribute("cx",s.x1+(s.x2-s.x1)*e);tok.setAttribute("cy",s.y1+(s.y2-s.y1)*e);if(k<1)anim=requestAnimationFrame(f)};anim=requestAnimationFrame(f)}
+}
+function ui(){
+  document.getElementById("who").innerHTML=Object.entries(SCEN).map(([k,v])=>`<button data-who="${k}" aria-pressed="${k===who}">${v.label}</button>`).join("");
+  const steps=SCEN[who].steps.map(k=>S[k]);
+  document.getElementById("steps").innerHTML=`<button id="prev" aria-label="Previous step">←</button>`+steps.map((st,i)=>`<button data-i="${i}" class="${st.deny?"deny":""}" aria-current="${i===idx}" aria-label="Step ${st.n}: ${st.title}">${st.n}</button>`).join("")+`<button id="next" aria-label="Next step">→</button>`;
+  const st=steps[idx];
+  document.getElementById("detail").innerHTML=`<div><h3>${st.n}. ${st.title}</h3><p>${st.body}</p>${st.deny?`<p class="deny-note">Stops here.</p>`:""}<p class="where">${NODES[st.from].name} → ${NODES[st.to].name}<br><code>${st.where}</code></p></div><pre>${esc(st.wire)}</pre>`;
+  document.querySelectorAll("[data-who]").forEach(b=>b.onclick=()=>{who=b.dataset.who;idx=0;draw.fresh=true;ui();draw()});
+  document.querySelectorAll("#steps [data-i]").forEach(b=>b.onclick=()=>go(+b.dataset.i));
+  document.getElementById("prev").onclick=()=>go(idx-1);document.getElementById("next").onclick=()=>go(idx+1);
+}
+function go(i){const n=SCEN[who].steps.length;idx=(i+n)%n;draw.fresh=true;ui();draw()}
+document.addEventListener("keydown",e=>{if(e.target.closest&&e.target.closest("input,textarea"))return;if(e.key==="ArrowRight")go(idx+1);if(e.key==="ArrowLeft")go(idx-1)});
+const ro=new ResizeObserver(draw);ro.observe(fig);
+ui();draw();
+}
+</script>
