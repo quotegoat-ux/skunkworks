@@ -1,0 +1,24 @@
+{
+  "name": "mcp-enterprise-auth",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Sketch: MCP 2026-07-28 server + Enterprise-Managed Authorization (ID-JAG) end to end",
+  "type": "module",
+  "scripts": {
+    "demo": "tsx src/demo.ts",
+    "start": "tsx src/start.ts",
+    "test": "tsx --test src/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "jose": "^6.2.19"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}
