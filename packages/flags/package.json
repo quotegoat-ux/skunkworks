@@ -1,0 +1,18 @@
+{
+  "name": "@skunkworks/flags",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Typed, env-driven feature flags for skunkworks prototypes. Pattern: /FEATURE_FLAGS.md.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "test": "tsx --test src/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@skunkworks/tsconfig": "workspace:*"
+  }
+}

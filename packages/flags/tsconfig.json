@@ -1,0 +1,4 @@
+{
+  "extends": "@skunkworks/tsconfig/base.json",
+  "include": ["src"]
+}

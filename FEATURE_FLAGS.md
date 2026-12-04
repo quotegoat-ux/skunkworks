@@ -4,14 +4,19 @@ skunkworks uses trunk-based development. Everyone commits to `main`; there are n
 Unfinished or experimental behavior ships to `main` **behind a flag that is off by default**, so
 `main` always builds, its tests pass, and the default behavior is the last thing that was finished.
 
-The reference implementation is `mcp-enterprise-auth/src/flags.ts` and its guard tests in
-`mcp-enterprise-auth/src/flags.test.ts`. New projects copy both files and empty the `FLAGS` registry.
+The shared code is [`@skunkworks/flags`](packages/flags/): `defineFlags()` builds the typed helpers
+from a registry, and `flagGuardTests()` from `@skunkworks/flags/testing` registers the guard tests.
+Each prototype owns its registry in `src/flags.ts` and calls the guards from `src/flags.test.ts`.
+`pnpm new` scaffolds both with an empty registry; `prototypes/mcp-enterprise-auth/src/flags.ts` is a
+worked example with one flag.
 
 ## The pattern
 
-**1. Declare once.** A flag exists only as an entry in the project's `FLAGS` registry:
+**1. Declare once.** A flag exists only as an entry in the prototype's `FLAGS` registry:
 
 ```ts
+import { defineFlags, type FlagRegistry, type FlagsOf } from "@skunkworks/flags";
+
 export const FLAGS = {
   cimdClientAuth: {
     env: "FLAG_CIMD_CLIENT_AUTH",       // FLAG_ + UPPER_SNAKE of the key
@@ -21,8 +26,13 @@ export const FLAGS = {
     removeBy: "2027-02-01",             // at most ~8 weeks out
     default: false,                     // new work is always off by default
   },
-} as const satisfies Record<string, FlagDef>;
+} as const satisfies FlagRegistry;
+
+export type Flags = FlagsOf<typeof FLAGS>;
+export const { DEFAULT_FLAGS, withFlags, loadFlags, describeFlags } = defineFlags(FLAGS);
 ```
+
+Everything else imports from `./flags.ts`, never from `@skunkworks/flags` directly.
 
 Keys are camelCase and say what the flag turns on (`cimdClientAuth`), never `newX`, `useV2` or
 `enableStuff`. One flag per independently shippable change.
@@ -50,7 +60,7 @@ variable that is not declared, so a typo cannot silently fall back to the defaul
 ## Turning flags on
 
 ```
-FLAG_CIMD_CLIENT_AUTH=on npm run demo
+FLAG_CIMD_CLIENT_AUTH=on pnpm --filter @skunkworks/mcp-enterprise-auth demo
 ```
 
 Accepted values: `on`/`off`, `true`/`false`, `1`/`0`. Entrypoints print the active flags at startup.
@@ -62,12 +72,11 @@ Accepted values: `on`/`off`, `true`/`false`, `1`/`0`. Entrypoints print the acti
 3. **Decide.** Flip `default` to `true` when the new path is the one we want, or delete the new code
    if it is not.
 4. **Remove** before `removeBy`: delete the losing path, the `// flag` branches and the declaration
-   in one commit. `flags.test.ts` fails once `removeBy` passes, so a forgotten flag breaks the build
+   in one commit. The guard tests fail once `removeBy` passes, so a forgotten flag breaks the build
    instead of rotting.
 
 ## Commits on trunk
 
 - Commit straight to `main`, small and often. Pull with rebase before pushing.
-- Before each push: typecheck and tests pass for the project you touched, with all flags at their
-  defaults.
+- Before each push: `pnpm check` passes at the repo root, with all flags at their defaults.
 - Commit messages say which flag a change is behind, e.g. `cimd: verify client assertions (flag cimdClientAuth)`.

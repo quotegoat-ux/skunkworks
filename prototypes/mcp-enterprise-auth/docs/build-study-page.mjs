@@ -1,4 +1,4 @@
-// Inlines results/ontology-study.json into the study page: node docs/build-study-page.mjs
+// Inlines results/ontology-study.json into the study page: pnpm build:study-page
 import { readFileSync, writeFileSync } from "node:fs";
 const dir = new URL(".", import.meta.url);
 const data = readFileSync(new URL("../results/ontology-study.json", dir), "utf8");

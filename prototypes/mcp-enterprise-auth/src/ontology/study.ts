@@ -1,6 +1,6 @@
 // Empirical study: derive MCP access from an org ontology, run every employee through the real
 // IdP -> AS -> MCP flow, and compare against department group rules before and after a quarter
-// of org changes.   `npm run study`  (writes results/ontology-study.json)
+// of org changes.   `pnpm study`  (writes results/ontology-study.json)
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { EnterpriseAuthError, EnterpriseMcpClient } from "../client.ts";

@@ -1,4 +1,4 @@
-// End-to-end walkthrough. `npm run demo`
+// End-to-end walkthrough. `pnpm demo`
 import { decodeJwt } from "jose";
 import { EnterpriseAuthError, EnterpriseMcpClient, type TraceEvent } from "./client.ts";
 import { describeFlags, loadFlags } from "./flags.ts";

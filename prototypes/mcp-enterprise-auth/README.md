@@ -10,23 +10,25 @@ access tokens for MCP servers with no browser redirect and no consent screen. Th
 per user, client, server and scope, whether the client gets a token.
 
 ```
-npm install
-npm run demo      # starts all three servers, runs four scenarios, prints every token's claims
-npm test          # policy, ID-JAG validation, 2026-07-28 transport, flags (both states), ontology
-npm start         # just the servers, on ports 4000 / 4100 / 4200
+pnpm install      # once, from the repo root
+pnpm demo         # starts all three servers, runs four scenarios, prints every token's claims
+pnpm test         # policy, ID-JAG validation, 2026-07-28 transport, flags (both states), ontology
+pnpm start        # just the servers, on ports 4000 / 4100 / 4200
 ```
+
+Run these from this folder, or from anywhere with `pnpm --filter @skunkworks/mcp-enterprise-auth <script>`.
 
 ## Feature flags
 
 This repo is trunk-based; unfinished work ships off by default behind flags
-([pattern](../FEATURE_FLAGS.md), registry in `src/flags.ts`).
+([pattern](../../FEATURE_FLAGS.md), registry in `src/flags.ts`, shared code in [`@skunkworks/flags`](../../packages/flags/)).
 
 | Flag | Env | Default | Turns on |
 | --- | --- | --- | --- |
 | `cimdClientAuth` | `FLAG_CIMD_CLIENT_AUTH` | off | The client registers with the MCP authorization server through a Client ID Metadata Document (its `client_id` is the URL of a JSON document it hosts on port 4300) and authenticates with `private_key_jwt`. No pre-shared secret at the AS. The IdP puts that URL in the ID-JAG's `client_id`, so the AS can bind the grant to the client it just authenticated. |
 
 ```
-FLAG_CIMD_CLIENT_AUTH=on npm run demo
+FLAG_CIMD_CLIENT_AUTH=on pnpm demo
 ```
 
 ## Components
@@ -89,7 +91,7 @@ FLAG_CIMD_CLIENT_AUTH=on npm run demo
 
 ## Org ontology study
 
-`npm run study` (about 10 s) models a 216-person company as an ontology (`src/ontology/`): org tree,
+`pnpm study` (about 10 s) models a 216-person company as an ontology (`src/ontology/`): org tree,
 job functions, data domains with stewards and classifications, MCP servers, and IT-approved clients.
 The IdP derives every ID-JAG from it with six rules and logs why. The study then:
 
@@ -98,7 +100,7 @@ The IdP derives every ID-JAG from it with six rules and logs why. The study then
 2. Compiles department group rules from the same org on day one (union per department, so nobody is
    blocked) and replays a quarter of org changes against both.
 
-Results land in `results/ontology-study.json`; `node docs/build-study-page.mjs` builds
+Results land in `results/ontology-study.json`; `pnpm build:study-page` builds
 `docs/ontology-study.html` from them. Headline: department rules start with 77 over-grants
 (mostly contractors inheriting write) and end the quarter at 119 over and 48 under. The drift comes
 from a new team with no rule and one data reclassification; transfers and leavers do not cause drift

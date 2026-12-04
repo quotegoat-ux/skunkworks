@@ -1,5 +1,5 @@
 {
-  "name": "mcp-enterprise-auth",
+  "name": "@skunkworks/mcp-enterprise-auth",
   "version": "0.0.1",
   "private": true,
   "description": "Sketch: MCP 2026-07-28 server + Enterprise-Managed Authorization (ID-JAG) end to end",
@@ -7,19 +7,16 @@
   "scripts": {
     "demo": "tsx src/demo.ts",
     "start": "tsx src/start.ts",
-    "test": "tsx --test src/*.test.ts src/ontology/*.test.ts",
+    "test": "tsx --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
-    "study": "tsx src/ontology/study.ts"
-  },
-  "engines": {
-    "node": ">=22"
+    "study": "tsx src/ontology/study.ts",
+    "build:study-page": "node docs/build-study-page.mjs"
   },
   "dependencies": {
-    "jose": "^6.2.19"
+    "jose": "^6.2.19",
+    "@skunkworks/flags": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "^22.20.7",
-    "tsx": "^4.23.15",
-    "typescript": "^5.9.3"
+    "@skunkworks/tsconfig": "workspace:*"
   }
 }
