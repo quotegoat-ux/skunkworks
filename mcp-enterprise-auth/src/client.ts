@@ -14,7 +14,9 @@ import {
   TOKEN_TYPE_ID_JAG,
   TOKEN_TYPE_ID_TOKEN,
 } from "./constants.ts";
+import { CLIENT_ASSERTION_TYPE, clientAssertion } from "./client-metadata.ts";
 import { scopeSet, scopeString } from "./http.ts";
+import type { CryptoKey } from "jose";
 
 /** Org-level settings an admin pushes to the client (extension: "support organization configuration"). */
 export interface OrgConfig {
@@ -23,8 +25,13 @@ export interface OrgConfig {
   idpClientSecret: string;
   redirectUri: string;
   /** Client credentials per MCP authorization server, keyed by AS issuer (SEP-2352). */
-  asCredentials: Record<string, { clientId: string; clientSecret: string }>;
+  asCredentials: Record<string, AsCredential>;
 }
+
+export type AsCredential =
+  | { kind: "client_secret"; clientId: string; clientSecret: string }
+  /** flag cimdClientAuth: clientId is the URL of our Client ID Metadata Document. */
+  | { kind: "private_key_jwt"; clientId: string; privateKey: CryptoKey; kid: string };
 
 export type TraceEvent = { step: string; detail?: Record<string, unknown> };
 
@@ -38,6 +45,7 @@ interface ServerAuthState {
   resource: string;
   asIssuer: string;
   asTokenEndpoint: string;
+  cimdSupported: boolean;
   accessToken?: string;
   scopes: Set<string>;
 }
@@ -149,7 +157,7 @@ export class EnterpriseMcpClient {
     if (!asMeta.authorization_grant_profiles_supported?.includes(GRANT_PROFILE_ID_JAG)) {
       throw new EnterpriseAuthError("AS does not support enterprise-managed authorization; would fall back to interactive OAuth");
     }
-    const state: ServerAuthState = { resource: prm.resource, asIssuer, asTokenEndpoint: asMeta.token_endpoint, scopes: new Set() };
+    const state: ServerAuthState = { resource: prm.resource, asIssuer, asTokenEndpoint: asMeta.token_endpoint, cimdSupported: asMeta.client_id_metadata_document_supported === true, scopes: new Set() };
     this.servers.set(mcpUrl, state);
     return state;
   }
@@ -181,13 +189,18 @@ export class EnterpriseMcpClient {
     const at = await postForm(s.asTokenEndpoint, {
       grant_type: GRANT_JWT_BEARER,
       assertion: exch.body.access_token,
-      client_id: creds.clientId,
-      client_secret: creds.clientSecret,
+      ...(await this.clientAuth(creds, s)),
     });
     if (!at.ok) throw new EnterpriseAuthError(`AS refused the ID-JAG: ${at.body.error_description}`, at.body);
     s.accessToken = at.body.access_token;
     s.scopes = scopeSet(at.body.scope);
     this.trace({ step: "as.jwt_bearer", detail: { scope: at.body.scope, account_link: at.headers.get("x-demo-account-link"), access_token: at.body.access_token } });
+  }
+
+  private async clientAuth(creds: AsCredential, s: ServerAuthState): Promise<Record<string, string>> {
+    if (creds.kind === "client_secret") return { client_id: creds.clientId, client_secret: creds.clientSecret };
+    if (!s.cimdSupported) throw new EnterpriseAuthError(`${s.asIssuer} does not accept Client ID Metadata Documents`);
+    return { client_id: creds.clientId, client_assertion_type: CLIENT_ASSERTION_TYPE, client_assertion: await clientAssertion(creds, s.asIssuer) };
   }
 
   private async rpc(mcpUrl: string, method: string, params: Record<string, unknown>, accessToken?: string) {

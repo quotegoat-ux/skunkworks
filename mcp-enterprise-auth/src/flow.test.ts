@@ -65,7 +65,7 @@ const redeem = (assertion: string, clientId = IDP_CLIENT_ID) =>
 describe("IdP policy", () => {
   const dir = seedDirectory(stackUrlsForPolicy());
   function stackUrlsForPolicy() {
-    return { idpIssuer: "i", asIssuer: "as", mcpOrigin: "o", mcpResource: "r" };
+    return { idpIssuer: "i", asIssuer: "as", mcpOrigin: "o", mcpResource: "r", clientOrigin: "c" };
   }
   const base = { clientId: IDP_CLIENT_ID, audience: "as", resource: "r" };
 

@@ -12,8 +12,21 @@ per user, client, server and scope, whether the client gets a token.
 ```
 npm install
 npm run demo      # starts all three servers, runs four scenarios, prints every token's claims
-npm test          # 13 tests: policy, ID-JAG validation, 2026-07-28 transport checks, end to end
+npm test          # policy, ID-JAG validation, 2026-07-28 transport, flags (both states), ontology
 npm start         # just the servers, on ports 4000 / 4100 / 4200
+```
+
+## Feature flags
+
+This repo is trunk-based; unfinished work ships off by default behind flags
+([pattern](../FEATURE_FLAGS.md), registry in `src/flags.ts`).
+
+| Flag | Env | Default | Turns on |
+| --- | --- | --- | --- |
+| `cimdClientAuth` | `FLAG_CIMD_CLIENT_AUTH` | off | The client registers with the MCP authorization server through a Client ID Metadata Document (its `client_id` is the URL of a JSON document it hosts on port 4300) and authenticates with `private_key_jwt`. No pre-shared secret at the AS. The IdP puts that URL in the ID-JAG's `client_id`, so the AS can bind the grant to the client it just authenticated. |
+
+```
+FLAG_CIMD_CLIENT_AUTH=on npm run demo
 ```
 
 ## Components
@@ -65,8 +78,9 @@ npm start         # just the servers, on ports 4000 / 4100 / 4200
 
 - Everything is in memory; keys are generated at boot.
 - The IdP "login page" is `login_hint=<user id>`. There is no browser.
-- Clients authenticate with shared secrets at both the IdP and the AS. A real client would likely use
-  `private_key_jwt`, and a Client ID Metadata Document at the AS instead of pre-registration.
+- By default clients authenticate with shared secrets at both the IdP and the AS. Flag
+  `cimdClientAuth` replaces the AS secret with a Client ID Metadata Document and `private_key_jwt`;
+  the sketch accepts `http://localhost` metadata URLs, where the spec requires https.
 - Only OIDC ID Tokens are accepted as the subject token (no SAML / refresh-token path).
 - The ID-JAG `jti` replay cache never evicts.
 - The MCP server is hand-rolled to keep the auth surface visible. Swap in an SDK once SDKs ship 2026-07-28.

@@ -1,9 +1,11 @@
 // End-to-end walkthrough. `npm run demo`
 import { decodeJwt } from "jose";
 import { EnterpriseAuthError, EnterpriseMcpClient, type TraceEvent } from "./client.ts";
+import { describeFlags, loadFlags } from "./flags.ts";
 import { startStack } from "./stack.ts";
 
-const stack = await startStack(Number(process.env.BASE_PORT ?? 4000));
+const flags = loadFlags();
+const stack = await startStack(Number(process.env.BASE_PORT ?? 4000), { flags });
 const mcp = stack.urls.mcpResource;
 
 const dim = (s: string) => `\x1b[2m${s}\x1b[0m`;
@@ -45,6 +47,7 @@ async function attempt(label: string, fn: () => Promise<unknown>) {
   }
 }
 
+console.log(dim(`\nFlags: ${describeFlags(flags)}${stack.clientIdentity ? ` · client_id ${stack.clientIdentity.clientId}` : ""}`));
 console.log(bold(`\nStack: IdP ${stack.urls.idpIssuer} | MCP AS ${stack.urls.asIssuer} | MCP server ${mcp}\n`));
 
 {

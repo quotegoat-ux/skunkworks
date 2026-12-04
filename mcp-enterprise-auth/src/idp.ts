@@ -110,7 +110,16 @@ export interface Idp extends Running {
   directory: IdpDirectory;
 }
 
-export async function startIdp(urls: StackUrls, directory = seedDirectory(urls)): Promise<Idp> {
+export interface IdpOptions {
+  /**
+   * The client's identifier at each resource authorization server, keyed by that AS's issuer.
+   * The ID-JAG's client_id must name the client as the *resource* AS knows it
+   * (draft-ietf-oauth-identity-assertion-authz-grant §5), e.g. its CIMD URL.
+   */
+  clientIdAtAudience?: Record<string, string>;
+}
+
+export async function startIdp(urls: StackUrls, directory = seedDirectory(urls), opts: IdpOptions = {}): Promise<Idp> {
   const issuer = urls.idpIssuer;
   const { privateKey, publicKey } = await generateKeyPair("ES256");
   const kid = `idp-${randomUUID().slice(0, 8)}`;
@@ -234,7 +243,7 @@ export async function startIdp(urls: StackUrls, directory = seedDirectory(urls))
         if (!decision.allowed) return oauthError(res, 400, "invalid_grant", `denied by enterprise policy: ${decision.reason}`);
 
         const scope = scopeString(decision.scopes);
-        const idJag = await new SignJWT({ email: user.email, resource, client_id: clientId, scope })
+        const idJag = await new SignJWT({ email: user.email, resource, client_id: opts.clientIdAtAudience?.[audience] ?? clientId, scope })
           .setProtectedHeader({ alg: "ES256", kid, typ: JWT_TYP_ID_JAG })
           .setJti(randomUUID())
           .setIssuer(issuer)

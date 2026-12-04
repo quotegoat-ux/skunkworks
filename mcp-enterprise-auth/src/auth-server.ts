@@ -7,6 +7,7 @@
 import { randomUUID } from "node:crypto";
 import {
   SignJWT,
+  createLocalJWKSet,
   createRemoteJWKSet,
   decodeJwt,
   decodeProtectedHeader,
@@ -26,6 +27,8 @@ import {
   portOf,
   type StackUrls,
 } from "./constants.ts";
+import { CLIENT_ASSERTION_TYPE } from "./client-metadata.ts";
+import { DEFAULT_FLAGS, type Flags } from "./flags.ts";
 import { authenticateClient, intersect, json, listen, oauthError, readForm, scopeSet, scopeString, type Running } from "./http.ts";
 
 /** MCP clients registered with this AS. Credentials are keyed by this AS's issuer (SEP-2352). */
@@ -48,6 +51,7 @@ export interface AuthServer extends Running {
 export async function startAuthServer(
   urls: StackUrls,
   resources = new Map([[urls.mcpResource, new Set([SCOPE_READ, SCOPE_WRITE])]]),
+  flags: Flags = DEFAULT_FLAGS,
 ): Promise<AuthServer> {
   const issuer = urls.asIssuer;
   const { privateKey, publicKey } = await generateKeyPair("ES256");
@@ -79,6 +83,55 @@ export async function startAuthServer(
     return { account, how: "provisioned new account (JIT)" };
   }
 
+  // flag cimdClientAuth: Client ID Metadata Documents + private_key_jwt ----
+  const seenClientJti = new Map<string, number>();
+  const cimdCache = new Map<string, { doc: Record<string, any>; until: number }>();
+
+  async function fetchClientMetadata(clientId: string): Promise<Record<string, any>> {
+    const u = new URL(clientId);
+    // Spec requires https. The sketch also allows http on localhost so it runs without TLS.
+    if (u.protocol !== "https:" && !(u.protocol === "http:" && u.hostname === "localhost")) throw new Error("client_id must be an https URL");
+    const hit = cimdCache.get(clientId);
+    if (hit && hit.until > Date.now()) return hit.doc;
+    const r = await fetch(u, { redirect: "error", signal: AbortSignal.timeout(3000) });
+    if (!r.ok) throw new Error(`metadata document returned ${r.status}`);
+    const text = await r.text();
+    if (text.length > 5_000) throw new Error("metadata document too large");
+    const doc = JSON.parse(text);
+    if (doc.client_id !== clientId) throw new Error("metadata client_id does not match the URL it was fetched from");
+    if (doc.token_endpoint_auth_method !== "private_key_jwt" || !doc.jwks?.keys?.length) throw new Error("metadata must declare private_key_jwt with inline jwks");
+    cimdCache.set(clientId, { doc, until: Date.now() + 5 * 60_000 });
+    return doc;
+  }
+
+  async function authenticateCimdClient(form: URLSearchParams): Promise<string> {
+    if (form.get("client_assertion_type") !== CLIENT_ASSERTION_TYPE) throw new Error("unsupported client_assertion_type");
+    const clientId = form.get("client_id") ?? decodeJwt(form.get("client_assertion") ?? "").iss ?? "";
+    const doc = await fetchClientMetadata(clientId);
+    const { payload } = await jwtVerify(form.get("client_assertion") ?? "", createLocalJWKSet(doc.jwks), {
+      issuer: clientId,
+      subject: clientId,
+      audience: [issuer, `${issuer}/token`],
+      requiredClaims: ["jti", "exp"],
+    });
+    if (seenClientJti.has(payload.jti!)) throw new Error("client assertion replayed");
+    seenClientJti.set(payload.jti!, payload.exp!);
+    return clientId;
+  }
+
+  async function authenticate(req: Parameters<typeof authenticateClient>[0], form: URLSearchParams): Promise<{ clientId: string } | { error: string }> {
+    if (form.has("client_assertion")) {
+      if (!flags.cimdClientAuth) return { error: "private_key_jwt is not enabled" };
+      try {
+        return { clientId: await authenticateCimdClient(form) };
+      } catch (e) {
+        return { error: `client authentication failed: ${(e as Error).message}` };
+      }
+    }
+    const clientId = authenticateClient(req, form, AS_CLIENTS);
+    return clientId ? { clientId } : { error: "client authentication failed" };
+  }
+
   const running = await listen(portOf(issuer), async (req, res, url) => {
     if (req.method === "GET" && url.pathname === "/.well-known/oauth-authorization-server") {
       return json(res, 200, {
@@ -88,7 +141,8 @@ export async function startAuthServer(
         grant_types_supported: [GRANT_JWT_BEARER],
         // How a client learns this AS speaks the enterprise-managed profile (extension §6).
         authorization_grant_profiles_supported: [GRANT_PROFILE_ID_JAG],
-        token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post"],
+        token_endpoint_auth_methods_supported: ["client_secret_basic", "client_secret_post", ...(flags.cimdClientAuth ? ["private_key_jwt"] : [])],
+        ...(flags.cimdClientAuth ? { client_id_metadata_document_supported: true, token_endpoint_auth_signing_alg_values_supported: ["ES256"] } : {}),
         scopes_supported: [...new Set([...resources.values()].flatMap((s) => [...s]))].sort(),
       });
     }
@@ -99,8 +153,9 @@ export async function startAuthServer(
 
     if (req.method === "POST" && url.pathname === "/token") {
       const form = await readForm(req);
-      const clientId = authenticateClient(req, form, AS_CLIENTS);
-      if (!clientId) return oauthError(res, 401, "invalid_client", "client authentication failed");
+      const auth = await authenticate(req, form);
+      if ("error" in auth) return oauthError(res, 401, "invalid_client", auth.error);
+      const clientId = auth.clientId;
       if (form.get("grant_type") !== GRANT_JWT_BEARER) {
         return oauthError(res, 400, "unsupported_grant_type", "only the jwt-bearer grant (ID-JAG) is supported");
       }

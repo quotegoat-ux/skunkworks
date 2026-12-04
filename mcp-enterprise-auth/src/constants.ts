@@ -22,6 +22,8 @@ export interface StackUrls {
   mcpOrigin: string;
   /** RFC 9728 resource identifier of the MCP server. */
   mcpResource: string;
+  /** Where the MCP client publishes its Client ID Metadata Document (flag cimdClientAuth). */
+  clientOrigin: string;
 }
 
 export function stackUrls(basePort: number): StackUrls {
@@ -31,6 +33,7 @@ export function stackUrls(basePort: number): StackUrls {
     asIssuer: `http://localhost:${basePort + 100}`,
     mcpOrigin,
     mcpResource: `${mcpOrigin}/mcp`,
+    clientOrigin: `http://localhost:${basePort + 300}`,
   };
 }
 

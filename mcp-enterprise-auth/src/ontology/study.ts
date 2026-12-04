@@ -4,6 +4,7 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { EnterpriseAuthError, EnterpriseMcpClient } from "../client.ts";
+import { loadFlags } from "../flags.ts";
 import { startStack } from "../stack.ts";
 import { compileGroupRules, groupGrants, groupPolicy, ruleCount, type GroupRules } from "./baseline.ts";
 import { QUARTER } from "./events.ts";
@@ -16,7 +17,7 @@ interface Row { sub: string; unit: string; fn: string; employment: string; serve
 
 const ref = { o: buildOntology() };
 const t0 = cloneOntology(ref.o);
-const stack = await startStack(7100, { resources: ontologyResources(ref.o), directory: (urls) => ontologyDirectory(urls, ref) });
+const stack = await startStack(7100, { flags: loadFlags(), resources: ontologyResources(ref.o), directory: (urls) => ontologyDirectory(urls, ref) });
 const mcpUrl = (server: string) => `${stack.urls.mcpOrigin}/mcp/${server}`;
 
 function classify(e: unknown): Outcome {
